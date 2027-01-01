@@ -143,15 +143,19 @@ def track_statistics(hass: HomeAssistant, entry: FlippedEnergyConfigEntry) -> No
     )
 
     async def import_usage(energy: EnergySignals, window_start: Instant) -> None:
-        report = await importer.async_import(energy, window_start)
-        if report is not None:
-            runtime.statistics_imported(report)
+        try:
+            report = await importer.async_import(energy, window_start)
+            if report is not None:
+                runtime.statistics_imported(report)
+        except Exception:
+            _LOGGER.exception("Failed to import usage statistics for %s", entry.title)
 
     def usage_synced(window_start: Instant) -> None:
-        entry.async_create_task(
+        # Recorder processes its queue only after Home Assistant has started.
+        entry.async_create_background_task(
             hass,
             import_usage(runtime.signals["energy"], window_start),
-            "flipped_energy_au statistics",
+            f"flipped_energy_au statistics {entry.title} {entry.domain} {entry.entry_id}",
             eager_start=False,
         )
 

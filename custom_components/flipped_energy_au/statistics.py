@@ -145,7 +145,8 @@ class StatisticsImporter:
         if intervals is None:
             raise ValueError("energy group is ok without intervals")
         first = first_hour(window_start)
-        async with self._lock:
+        # Start the recorder timeout only once this import holds the lock.
+        async with self._lock, asyncio.timeout(300):
             return await self._import(hourly(intervals, first), first)
 
     async def _import(self, hours: dict[Instant, Hour], first: Instant) -> ImportReport:
